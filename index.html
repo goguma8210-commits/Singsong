@@ -14,13 +14,15 @@ button[aria-pressed=true]{background:var(--me);color:#1b2212}
 </style></head><body>
 <style>
 h1{font-weight:900;font-size:clamp(28px,6vw,44px);line-height:1.08;margin:0;padding:22px 0 10px}
-#part button{font-weight:900;font-size:17px;line-height:1.25;min-height:58px}#part small{display:block;font-weight:500;font-size:13px}
+#part button{font-weight:900;font-size:17px;line-height:1.25;min-height:58px}#nl{display:flex;align-items:center;gap:10px;font-weight:700}#num{font:inherit;font-size:17px;color:#fff;background:var(--deep);border:0;border-radius:10px;min-height:46px;padding:0 12px}#num:focus-visible{outline:3px solid #fff}#mine{color:var(--me);font-weight:900}
+#part button{padding:8px 4px}#part small{display:block;line-height:1.35;margin-top:2px;font-weight:500;font-size:13px}
 svg{display:block;width:100%;height:200px;margin-top:10px;background:var(--deep);border-radius:12px}
 svg text{font-family:inherit;text-anchor:middle}svg .n{cursor:pointer}
 #say{min-height:26px;margin:12px 0 0;font-weight:700;color:var(--soft)}
 </style>
 <div class="w"><h1>전선을 간다 후렴 화음</h1>
-<div class="g g3" id="part"><button data-v="0">위 화음<small>높은 목소리</small></button><button data-v="1">멜로디<small>원래 노래</small></button><button data-v="2">아래 화음<small>낮은 목소리</small></button></div>
+<label id="nl">내 번호 <select id="num"><option value="">고르기</option></select><span id="mine"></span></label>
+<div class="g g3" id="part"><button data-v="0">위 화음<small>4~9번<br>6명</small></button><button data-v="1">멜로디<small>10~15, 17~21번<br>11명</small></button><button data-v="2">아래 화음<small>22, 23, 25~29번<br>7명</small></button></div>
 <svg id="s0" role="img" aria-label="첫째 줄 음 높이"></svg><svg id="s1" role="img" aria-label="둘째 줄 음 높이"></svg>
 <div id="say" aria-live="polite">단계를 고르면 네 박자 뒤에 시작해요</div></div>
 <style>
@@ -93,7 +95,13 @@ function tick(){const b=spb(),d=(ctx.currentTime-(ctx.outputLatency||0)-t0)/b;
     l.forEach((n,j)=>$(`y${k}-${j}`).setAttribute('fill',j==c?COL[me]==COL[1]?'#ffd447':COL[me]:'#fff'))})}
 function stop(){halt();step=-1;draw();$('say').textContent='단계를 고르면 네 박자 뒤에 시작해요'}
 const on=(id,f)=>$(id).onclick=e=>{const b=e.target.closest('button');if(b)f(+b.dataset.v)};
-on('part',v=>{me=v;step<0?draw():start()});
+// 번호별 파트: 위, 멜로디, 아래
+const WHO=[[4,5,6,7,8,9],[10,11,12,13,14,15,17,18,19,20,21],[22,23,25,26,27,28,29]];
+$('num').insertAdjacentHTML('beforeend',WHO.flat().map(n=>`<option value="${n}">${n}번</option>`).join(''));
+const pick=v=>{me=v;const n=+$('num').value;if(n&&!WHO[v].includes(n))$('num').value='';$('mine').textContent=$('num').value?NM[me]:'';step<0?draw():start()};
+on('part',pick);
+$('num').onchange=()=>{const n=+$('num').value;try{localStorage.setItem('num',n||'')}catch(e){}pick(n?WHO.findIndex(a=>a.includes(n)):me)};
+try{const n=+localStorage.getItem('num'),i=WHO.findIndex(a=>a.includes(n));if(i>=0){$('num').value=n;me=i;$('mine').textContent=NM[i]}}catch(e){}
 on('step',v=>{if(step==v)return stop();step=v;start()});
 on('rng',v=>{rng=v;step<0?draw():start()});
 document.querySelectorAll('.sp').forEach(b=>b.onclick=()=>{fast=+b.dataset.s;step<0?draw():start()});
